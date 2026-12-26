@@ -1,0 +1,1 @@
+{"name":"krikbuzz-live","version":"1.0.0","private":true,"engines":{"node":">=24"},"scripts":{"start":"node --env-file-if-exists=.env server.js","test":"node --test"},"dependencies":{"express":"^4.22.3","redis":"^4.7.1","web-push":"^3.6.7","ws":"^8.23.4"}}

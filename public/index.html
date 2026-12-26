@@ -1,0 +1,132 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3b2b"><link rel="manifest" href="/manifest.json"><title>Krikbuzz Live</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--field:#0b3b2b;--paper:#eef4f0;--card:#fff;--ink:#0d2119;--soft:#566b61;--red:#c02634;--sun:#ffcb2f;--line:#d3e0d8}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;padding-bottom:5rem}
+h1,h2,.big,.chip,.num{font-family:'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}h2{margin:0 0 .75rem;font-size:1.5rem}
+.app{max-width:68rem;margin:auto}
+header{color:#fff;padding:1rem 1.25rem 1.25rem;background:radial-gradient(90% 60% at 50% 0,#ffffff2b,transparent),repeating-linear-gradient(90deg,#0b3b2b 0 3rem,#0f4733 3rem 6rem)}
+.top{display:flex;justify-content:space-between;align-items:center}h1{margin:0;font-size:1.4rem}
+#net{font-weight:600;font-size:.85rem;background:#0006;padding:.2rem .7rem;border-radius:2rem}#net.on{background:var(--red)}
+.big{font-size:clamp(4rem,19vw,6.5rem);font-weight:800;line-height:1;color:var(--sun);margin-top:.5rem}.big small{white-space:nowrap;font-size:1.6rem;color:#fff;margin-left:.6rem}
+header p{margin:.2rem 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:1rem;border-block:1px solid #fff3;padding:.6rem 0;margin:.7rem 0}.pair b{display:block;font-size:1.05rem}
+.chips{display:flex;gap:.4rem;overflow-x:auto;min-height:2.6rem;padding:2px}
+.chip{display:grid;place-items:center;flex:none;width:2.4rem;height:2.4rem;border-radius:50%;background:#fff;color:var(--ink);font-weight:800;border:1px solid var(--line)}
+.chip.b{background:var(--sun)}.chip.w{background:var(--red);color:#fff}.chip.e{border:1px dashed #fff8;background:none}
+progress{width:100%;height:.5rem;accent-color:var(--sun)}
+#graph{display:flex;align-items:flex-end;gap:3px;height:4.5rem;margin-top:.8rem}#graph i{flex:1;max-width:1.5rem;background:#fff9;border-radius:3px 3px 0 0;min-height:2px}#graph i.w{background:var(--sun)}
+nav{position:fixed;bottom:0;inset-inline:0;z-index:3;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+button,input{font:inherit;min-height:2.75rem;border:1px solid var(--line);border-radius:.7rem;padding:.45rem .9rem;background:var(--card);color:var(--ink)}
+button{cursor:pointer;font-weight:600}.go{background:var(--field);border-color:var(--field);color:#fff}button[aria-pressed=true]{background:var(--ink);color:#fff}
+nav button{flex:1;border:0;border-top:3px solid transparent;border-radius:0;padding:.7rem 0;color:var(--soft)}nav [aria-selected=true]{border-color:var(--red);color:var(--ink)}
+:focus-visible{outline:3px solid #e09b00;outline-offset:2px}
+section{padding:1.25rem}ul{list-style:none;padding:0;margin:0}.row{display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0}
+li{display:flex;gap:.8rem;align-items:center;background:var(--card);border-radius:.9rem;padding:.75rem;margin-bottom:.5rem;overflow-wrap:anywhere}
+li>div{min-width:0}li span.sub{display:block;color:var(--soft)}
+#feed li.w{border:2px solid var(--red)}#feed[data-f=w] li:not(.w),#feed[data-f=b] li:not(.b){display:none}
+#buckets button{flex:1;min-height:6rem;font:800 2rem 'Barlow Condensed',system-ui}
+#chat{max-height:50vh;overflow-y:auto}.av{display:grid;place-items:center;flex:none;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--field);color:#fff;font-weight:600}
+form{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}form input{flex:1;min-width:10rem}
+#answer,#summary{background:var(--card);border-radius:.9rem;padding:1rem}#summary{margin:1.25rem 1.25rem 0}#board li:first-child{background:var(--sun)}#board .num{margin-left:auto;font-size:1.5rem}
+#toast{position:fixed;z-index:4;bottom:5rem;left:50%;translate:-50%;width:max-content;max-width:90%;background:var(--ink);color:#fff;padding:.7rem 1rem;border-radius:.7rem}#toast:empty{display:none}
+#flash{position:fixed;z-index:5;inset:35% 0 auto;text-align:center;pointer-events:none;font:800 clamp(4rem,20vw,9rem) 'Barlow Condensed',system-ui;color:#fff;background:var(--red);opacity:0}
+#flash.go{animation:f 1.4s;background:var(--red)}@keyframes f{15%,75%{opacity:.95}}
+@media(prefers-reduced-motion:reduce){#flash.go{animation-timing-function:steps(1,end)}}
+@media(min-width:56rem){body{padding:1.5rem}.app{display:grid;grid-template-columns:1fr 1.15fr;gap:1.5rem;align-items:start}header{position:sticky;top:1.5rem;border-radius:1.5rem}
+nav{position:sticky;top:0;bottom:auto;border:0;background:var(--paper)}section{padding:1rem 0}#summary{margin:1rem 0 0}}
+</style></head><body><div class="app">
+<header><div class="top"><h1 id="team">Krikbuzz Live</h1><span id="net" role="status">Connecting</span></div>
+<div class="big"><span id="score">–/–</span><small id="overs"></small></div><p id="meta">Waiting for the first ball</p><progress id="chase" aria-label="Chase progress" hidden></progress>
+<div class="pair"><div><b id="bat">–</b><span id="batx">Batter</span></div><div><b id="bowl">–</b><span id="bowlx">Bowler</span></div></div>
+<button id="alerts" hidden>Get wicket alerts</button><div class="chips" id="chips" aria-label="This over"></div><div id="graph" role="img" aria-label="Runs per over"></div></header>
+<main><nav role="tablist" aria-label="Match sections"></nav>
+<div id="summary" hidden></div>
+<section id="Feed"><div class="row" id="filters" aria-label="Filter balls"></div><ul id="feed"><li>Loading the match…</li></ul></section>
+<section id="Predict" hidden><h2 id="pq">Next over</h2><div class="row" id="buckets"></div><p id="picked">Pick a range before the over starts.</p><p>10 points for the right range, 3 for the one beside it.</p></section>
+<section id="Chat" hidden><h2>Fan chat</h2><ul id="chat" aria-live="polite"><li>No messages yet. Start the chat.</li></ul><form id="cf"><input aria-label="Chat message" maxlength="280" placeholder="Cheer your team" required><button class="go">Send</button></form></section>
+<section id="Ask" hidden><h2>Ask the match</h2><div class="row" id="ideas"></div><form id="af"><input id="qi" aria-label="Question about the match" placeholder="Ask about this innings" required><button type="button" id="mic">Speak</button><button class="go">Ask</button></form><p id="answer" aria-live="polite">Answers come from this innings’ ball data.</p></section>
+<section id="Ranks" hidden><h2>Leaderboard</h2><ul id="board"><li>Loading…</li></ul></section>
+<section id="auth" hidden><h2 id="at">Log in to join</h2><form id="lf"><input name="name" aria-label="Name" placeholder="Name" hidden><input name="email" type="email" aria-label="Email" placeholder="Email" autocomplete="email" required><input name="password" type="password" aria-label="Password" placeholder="Password (6+ characters)" minlength="6" required><button class="go" id="ab">Log in</button></form><button id="swap">New here? Create an account</button></section>
+</main></div><div id="toast" role="alert"></div><div id="flash" aria-hidden="true"></div><div id="live" aria-live="assertive" style="position:absolute;left:-999rem"></div>
+<script>
+const $=id=>document.getElementById(id),M='/api/matches/demo';
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+let token=store.get('token'),seq=0,state=null,balls=[],tab='Feed',retry=500,fresh=false,signup=false,timer;
+const el=(t,text='',cls)=>{const e=document.createElement(t);e.textContent=text;if(cls)e.className=cls;return e};
+const say=t=>{$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',4000)};
+async function api(path,body){
+  let r;try{r=await fetch(path,{method:body?'POST':'GET',headers:{'content-type':'application/json',...(token&&{authorization:'Bearer '+token})},body:body&&JSON.stringify(body)})}catch{throw Error('You’re offline. Try again when connected.')}
+  const d=await r.json();if(!r.ok){if(r.status===401&&token){token=null;store.set('token','');show(tab)}throw Error(d.error)}return d}
+const names=['Feed','Predict','Chat','Ask','Ranks'];
+names.forEach((n,i)=>{const b=el('button',n);b.role='tab';b.id='t'+n;b.setAttribute('aria-controls',n);b.onclick=()=>show(n);
+  b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:4}[e.key];if(d){const x=names[(i+d)%5];show(x);$('t'+x).focus()}};document.querySelector('nav').append(b)});
+function show(n){tab=n;const gate=!token&&['Predict','Chat','Ask'].includes(n);
+  names.forEach(x=>{$(x).hidden=x!==n||gate;$('t'+x).setAttribute('aria-selected',x===n);$('t'+x).tabIndex=x===n?0:-1});
+  $('auth').hidden=!gate;if(n==='Ranks')board()}
+const label=b=>b.wicket?'W':b.extra?(b.total>1?b.total:'')+b.extra:String(b.runs);
+const chip=b=>el('span',label(b),'chip'+(b.wicket?' w':b.runs>3?' b':''));
+const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
+const next=()=>!state?{innings:1,over:1}:state.inningsOver?{innings:state.innings+1,over:1}:{innings:state.innings,over:Math.floor((state.legals-(state.legal&&state.legals%6===0?1:0))/6)+2};
+function paint(){
+  const b=state,rr=b.legals?(b.score*6/b.legals).toFixed(2):'0.00';
+  $('team').textContent=b.team;$('score').textContent=b.score+'/'+b.wkts;$('overs').textContent=Math.floor(b.legals/6)+'.'+b.legals%6+' overs';
+  const need=b.target-b.score,left=120-b.legals;
+  $('meta').textContent=`Run rate ${rr}`+(!b.target?'':need<=0?'. Target reached':b.inningsOver?`. Fell ${need} short of ${b.target}`:`. Need ${need} from ${left} balls`);
+  $('chase').hidden=!b.target;if(b.target){$('chase').max=b.target;$('chase').value=b.score}
+  const mine=balls.filter(x=>x.batter===b.batter),his=balls.filter(x=>x.bowler===b.bowler),legal=sum(his,x=>+x.legal);
+  $('bat').textContent=b.batter;$('batx').textContent=`${sum(mine,x=>x.runs)} off ${mine.filter(x=>x.extra!=='wd').length}`+(b.wicket?', out':'');
+  $('bowl').textContent=b.bowler;$('bowlx').textContent=`${sum(his,x=>+x.wicket)} for ${sum(his,x=>x.total)} in ${Math.floor(legal/6)}.${legal%6}`;
+  const over=balls.filter(x=>x.over===b.over),chips=over.map(chip);
+  for(let i=over.filter(x=>x.legal).length;i<6;i++)chips.push(el('span','','chip e'));
+  $('chips').replaceChildren(...chips);
+  const per=[];balls.forEach(x=>{const o=per[x.over-1]??={r:0,w:0};o.r+=x.total;o.w+=x.wicket});
+  $('graph').replaceChildren(...per.map(o=>{const i=el('i','',o?.w?'w':'');i.style.height=Math.min((o?.r||0)*4.5,100)+'%';return i}));
+  $('graph').setAttribute('aria-label','Runs per over: '+per.map(o=>o?.r||0).join(', '));
+  const n=next();$('pq').textContent=n.over>20?'Predictions reopen next innings':`Runs in over ${n.over}?`;
+  const pick=store.get(`p${n.innings}-${n.over}`);
+  [...$('buckets').children].forEach(x=>{x.disabled=n.over>20;x.setAttribute('aria-pressed',x.textContent===pick)});
+  $('picked').textContent=pick?`Your pick for this over: ${pick}`:'Pick a range before the over starts.'}
+function onBall(b){
+  if(b.seq<=seq)return;seq=b.seq;
+  if(!state||state.innings!==b.innings){balls=[];$('feed').replaceChildren();$('summary').hidden=true}
+  state=b;balls.push(b);
+  const li=el('li','',b.wicket?'w':b.runs>3?'b':''),d=el('div');li.id='b'+b.seq;
+  d.append(el('strong',`${b.over-1}.${b.ball}  ${b.bowler} to ${b.batter}`),el('span',b.commentary||'Commentary on the way…','sub'));
+  li.append(chip(b),d);$('feed').prepend(li);
+  if(b.summary)summary(b.summary);
+  paint();store.set('balls',JSON.stringify(balls));
+  if(fresh&&(b.wicket||b.runs>3)){const t=b.wicket?'Wicket':b.runs===6?'Six':'Four',f=$('flash');f.textContent=t;f.classList.remove('go');void f.offsetWidth;f.classList.add('go');$('live').textContent=`${t}. ${b.team} ${b.score} for ${b.wkts}`;if(b.wicket)navigator.vibrate?.(150)}}
+function summary(s){const box=$('summary');box.hidden=false;const ul=el('ul');s.highlights.forEach(h=>ul.append(el('li',h)));box.replaceChildren(el('h2','Innings summary'),el('p',s.text),ul)}
+function chatLine(m){if($('c'+m.id))return;const c=$('chat');if(!c.querySelector('[id]'))c.replaceChildren();
+  const li=el('li'),d=el('div');li.id='c'+m.id;d.append(el('strong',m.name),el('span',m.text,'sub'));li.append(el('span',m.name[0].toUpperCase(),'av'),d);c.append(li);
+  if(c.children.length>100)c.firstChild.remove();c.scrollTop=c.scrollHeight}
+async function board(){try{const {leaderboard:l}=await api(M+'/leaderboard');
+  $('board').replaceChildren(...(l.length?l.map((x,i)=>{const li=el('li');li.append(el('span',i+1,'av'),el('strong',x.name),el('span',x.points+' pts','num'));return li}):[el('li','No predictions yet. Make the first one.')]))}
+  catch{$('board').replaceChildren(el('li','Couldn’t load the leaderboard. Open this tab again to retry.'))}}
+function connect(){
+  const ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws?matchId=demo&since=${seq}`);
+  ws.onopen=()=>{$('net').textContent='Live';$('net').className='on';retry=500;setTimeout(()=>fresh=true,1000);api(M+'/chat').then(d=>d.messages.forEach(chatLine)).catch(e=>say(e.message))};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);
+    if(m.type==='ball')onBall(m);else if(m.type==='chat')chatLine(m);else if(m.type==='summary')summary(m);
+    else if(m.type==='commentary'){const c=$('b'+m.seq)?.querySelector('.sub');if(c)c.textContent=m.text}
+    else if(m.type==='over'&&tab==='Ranks')board()};
+  ws.onclose=()=>{fresh=false;$('net').textContent='Reconnecting';$('net').className='';setTimeout(connect,retry+Math.random()*500);retry=Math.min(retry*2,8000)}}
+[['All',''],['Wickets','w'],['Boundaries','b']].forEach(([t,f],i)=>{const b=el('button',t);b.setAttribute('aria-pressed',!i);b.onclick=()=>{$('feed').dataset.f=f;[...$('filters').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};$('filters').append(b)});
+['0-5','6-10','11+'].forEach(bucket=>{const b=el('button',bucket);b.onclick=async()=>{const n=next();
+  try{await api(M+'/predictions',{...n,bucket});store.set(`p${n.innings}-${n.over}`,bucket);if(state)paint();say(`Saved ${bucket} for over ${n.over}`)}catch(e){say(e.message)}};$('buckets').append(b)});
+['Who is the top scorer?','What is the score?','What is the run rate?','How many sixes?'].forEach(t=>{const b=el('button',t);b.onclick=()=>{$('qi').value=t;$('af').requestSubmit()};$('ideas').append(b)});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;$('mic').hidden=!SR;
+$('mic').onclick=()=>{const r=new SR();r.lang='en-IN';r.onresult=e=>{$('qi').value=e.results[0][0].transcript;$('af').requestSubmit()};r.onerror=()=>say('Didn’t catch that. Type your question.');r.start();say('Listening…')};
+$('cf').onsubmit=async e=>{e.preventDefault();const i=e.target[0];try{chatLine(await api(M+'/chat',{text:i.value}));i.value=''}catch(x){say(x.message)}};
+$('af').onsubmit=async e=>{e.preventDefault();$('answer').textContent='Checking the scorebook…';try{$('answer').textContent=(await api(M+'/ask',{question:$('qi').value})).answer}catch(x){$('answer').textContent=x.message}};
+$('swap').onclick=()=>{signup=!signup;const n=$('lf').elements.name;n.hidden=!signup;n.required=signup;$('at').textContent=signup?'Create your account':'Log in to join';$('ab').textContent=signup?'Create account':'Log in';$('swap').textContent=signup?'Have an account? Log in':'New here? Create an account'};
+$('lf').onsubmit=async e=>{e.preventDefault();try{const d=await api('/api/auth/'+(signup?'signup':'login'),Object.fromEntries(new FormData(e.target)));token=d.token;store.set('token',token);show(tab)}catch(x){say(x.message)}};
+api('/api/push/key').then(({key})=>{if(!key||!('PushManager' in window))return;$('alerts').hidden=false;
+  $('alerts').onclick=async()=>{if(!token){show('Chat');return say('Log in to get alerts')}
+    try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});await api('/api/push/subscribe',s.toJSON());say('Wicket alerts are on')}catch{say('Alerts couldn’t be turned on. Check notification permission.')}}}).catch(()=>{});
+show('Feed');
+try{JSON.parse(store.get('balls')||'[]').forEach(onBall)}catch{}
+navigator.serviceWorker?.register('/sw.js').catch(()=>{});
+api('/api/matches').then(d=>{const s=d.matches[0].inningsStartSeq;if(!balls.length||balls[0].seq!==s){seq=s-1;state=null}}).catch(e=>say(e.message)).finally(connect);
+</script></body></html>

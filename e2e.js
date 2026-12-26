@@ -1,0 +1,48 @@
+// End-to-end check with a mock LLM. Run: node e2e.js (set REDIS_URL to test two instances).
+const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), WS = require('ws');
+const sleep = ms => new Promise(r => setTimeout(r, ms)); let failed = 0; const procs = [];
+const ok = (c, n) => { console.log(c ? 'PASS' : 'FAIL', n); if (!c) failed++; };
+http.createServer((q, r) => { let d = ''; q.on('data', x => d += x); q.on('end', () => { const u = JSON.parse(d).messages[1].content;
+  r.end(JSON.stringify({ choices: [{ message: { content: u === 'rubbish team' ? 'BLOCK' : 'ALLOW mock line' } }] })); }); }).listen(4999).unref();
+const env = { ...process.env, DB_PATH: '/tmp/e2e.db', BALL_MS: '60', SECRET: 'x', ADMIN_EMAIL: 'ad@x.co', ADMIN_PASSWORD: 'adminpass', LLM_API_KEY: 'k', LLM_URL: 'http://localhost:4999' };
+const start = async (extra) => { const p = spawn('node', ['server.js'], { env: { ...env, ...extra }, stdio: ['ignore', 'pipe', 'inherit'] }); procs.push(p); await new Promise(r => p.stdout.once('data', r)); };
+const call = async (path, body, token, port = 4001) => { const r = await fetch(`http://localhost:${port}/api${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: body && JSON.stringify(body) }); return [r.status, await r.json()]; };
+const listen = (since, port = 4001) => { const got = [], at = []; const ws = new WS(`ws://localhost:${port}/ws?matchId=demo&since=${since}`); ws.on('message', d => { const m = JSON.parse(d); got.push(m); if (m.type === 'ball') at[m.seq] = Date.now(); }); return { ws, got, at, seqs: () => got.filter(m => m.type === 'ball').map(m => m.seq) }; };
+const inOrder = (a, from) => a.length > 0 && a.every((s, i) => s === from + i);
+(async () => {
+  for (const f of ['', '-wal', '-shm']) fs.rmSync('/tmp/e2e.db' + f, { force: true });
+  await start({ PORT: '4001' });
+  const [s, fan] = await call('/auth/signup', { email: 'f@x.co', password: 'secret1', name: 'Fan', role: 'admin' });
+  ok(s === 201 && fan.user.role === 'fan', 'signup cannot grant admin');
+  ok((await call('/auth/login', { email: 'f@x.co', password: 'bad' }))[0] === 401, 'wrong password rejected');
+  const admin = (await call('/auth/login', { email: 'ad@x.co', password: 'adminpass' }))[1].token, t = fan.token;
+  ok((await call('/matches/demo/simulate', {}, t))[0] === 403 && (await call('/matches/demo/simulate', {}, admin))[0] === 200, 'simulate is admin only');
+  const p = { innings: 1, over: 3, bucket: '6-10' };
+  ok((await call('/matches/demo/predictions', p, t))[0] === 201 && (await call('/matches/demo/predictions', p, t))[0] === 409, 'one prediction per over');
+  const clients = Array.from({ length: 50 }, () => listen(0));
+  ok((await call('/matches/demo/chat', { text: 'rubbish team' }, t))[0] === 422, 'AI moderation returns 422');
+  const codes = []; for (let i = 0; i < 5; i++) codes.push((await call('/matches/demo/chat', { text: 'go ' + i }, t))[0]);
+  ok(codes.at(-1) === 429, 'chat rate limit');
+  await sleep(2000);
+  ok(clients.every(c => inOrder(c.seqs(), 1)), '50 clients get every ball in order');
+  const skew = Math.max(...clients[0].seqs().slice(-10).map(n => { const x = clients.map(c => c.at[n]).filter(Boolean); return Math.max(...x) - Math.min(...x); }));
+  ok(skew < 1000, `fan-out spread ${skew} ms (localhost)`);
+  const mid = clients[0].seqs()[9], re = listen(mid); await sleep(500);
+  ok(inOrder(re.seqs(), mid + 1), 'reconnect replays missed balls');
+  ok((await call('/matches/demo/balls?since=1', null))[1].balls[0].commentary, 'commentary stored');
+  ok((await call('/matches/demo/balls?since=18'))[1].balls[0].seq === 19, 'balls since seq');
+  ok((await call('/matches/demo/predictions', p, t))[0] === 409, 'started over is locked');
+  ok((await call('/matches/demo/leaderboard'))[1].leaderboard[0]?.name === 'Fan', 'leaderboard');
+  const all = (await call('/matches/demo/balls?since=0'))[1].balls, cur = all.filter(b => b.innings === all.at(-1).innings);
+  const ans = (await call('/matches/demo/ask', { question: 'What is the score?' }, t))[1].answer;
+  ok(/are \d+\/\d+/.test(ans), 'ask answers score: ' + ans);
+  ok((await call('/matches/demo/ask', { question: 'Who will win?' }, t))[1].answer.startsWith('I can’t'), 'ask refuses');
+  ok(cur.at(-1).score === cur.reduce((n, b) => n + b.total, 0), 'score matches ball totals');
+  ok((await call('/push/subscribe', { endpoint: 'http://localhost/x' }, t))[0] === 400, 'push rejects unknown endpoint');
+  for (let i = 0; i < 260; i++) await call('/matches/demo/simulate', {}, admin);
+  await sleep(500);
+  ok((await call('/matches/demo/balls?since=0'))[1].balls.some(b => b.summary?.highlights.length === 3), 'innings summary with 3 highlights');
+  if (env.REDIS_URL) { await start({ PORT: '4002', SIMULATOR: 'off' }); const n = (await call('/matches/demo/balls?since=0'))[1].balls.length, b = listen(n, 4002); await sleep(1000); ok(inOrder(b.seqs(), n + 1), 'second instance gets balls through Redis'); }
+  else console.log('SKIP Redis (no REDIS_URL)');
+  console.log(failed ? failed + ' failed' : 'All checks passed'); procs.forEach(p => p.kill()); process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e); procs.forEach(p => p.kill()); process.exit(1); });
